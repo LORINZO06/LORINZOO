@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>المحاربة من أجل العيش - نظام المستويات والأسئلة</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #020204;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(153, 27, 27, 0.3) 0%, rgba(0, 0, 0, 0.95) 75%),
+                radial-gradient(rgba(185, 28, 28, 0.15) 1px, transparent 0);
+            background-size: 100% 100%, 25px 25px;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+            padding: 10px;
+        }
+
+        .rain-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 5;
+            background-image: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.07) 100%);
+            overflow: hidden;
+        }
+
+        .raindrop {
+            position: absolute;
+            background: linear-gradient(transparent, rgba(255, 255, 255, 0.35));
+            width: 1px;
+            height: 25px;
+            opacity: 0.6;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-50px); }
+            100% { transform: translateY(105vh); }
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(220, 38, 38, 0.25), transparent 45%),
+                radial-gradient(circle at 80% 20%, rgba(153, 27, 27, 0.3), transparent 45%),
+                radial-gradient(circle at 50% 50%, rgba(185, 28, 28, 0.2), transparent 50%);
+            pointer-events: none;
+            animation: moveDust 12s ease-in-out infinite alternate;
+            z-index: 1;
+        }
+
+        @keyframes moveDust {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 0.6; }
+            50% { transform: translate(-30px, 20px) scale(1.08) rotate(3deg); opacity: 0.9; }
+            100% { transform: translate(30px, -20px) scale(1.15) rotate(-3deg); opacity: 0.7; }
+        }
+
+        .damage-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(220, 38, 38, 0.4);
+            box-shadow: inset 0 0 100px rgba(153, 27, 27, 0.9);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 99;
+            transition: opacity 0.1s ease-in-out;
+        }
+
+        .damage-overlay.active {
+            animation: flashRed 0.5s ease-out;
+        }
+
+        @keyframes flashRed {
+            0% { opacity: 1; }
+            50% { opacity: 0.8; }
+            100% { opacity: 0; }
+        }
+
+        .success-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(34, 197, 94, 0.3);
+            box-shadow: inset 0 0 100px rgba(22, 163, 74, 0.8);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 99;
+            transition: opacity 0.1s ease-in-out;
+        }
+
+        .success-overlay.active {
+            animation: flashGreen 0.5s ease-out;
+        }
+
+        @keyframes flashGreen {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 0; }
+        }
+
+        .shake {
+            animation: shakeAnim 0.4s ease-in-out;
+        }
+
+        @keyframes shakeAnim {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-12px, 8px) rotate(-1deg); }
+            40% { transform: translate(12px, -8px) rotate(1deg); }
+            60% { transform: translate(-8px, -5px); }
+            80% { transform: translate(8px, 5px); }
+        }
+
+        /* لوحة التحكم في الصوت */
+        .audio-control-panel {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 15, 26, 0.95);
+            border: 1px solid #ef4444;
+            padding: 0.3rem 0.8rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 0 15px rgba(220, 38, 38, 0.4);
+            z-index: 20;
+            color: #f87171;
+            font-size: 0.85rem;
+        }
+
+        .audio-control-panel span {
+            cursor: pointer;
+            font-size: 1.1rem;
+            user-select: none;
+            transition: transform 0.2s;
+        }
+
+        .audio-control-panel span:hover {
+            transform: scale(1.2);
+            color: #ffffff;
+        }
+
+        .audio-control-panel input[type="range"] {
+            appearance: none;
+            width: 70px;
+            height: 5px;
+            background: #450a0a;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .audio-control-panel input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ef4444;
+            cursor: pointer;
+            box-shadow: 0 0 5px #ef4444;
+        }
+
+        .level-stats-panel {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(10, 15, 26, 0.95);
+            border: 1px solid #22c55e;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: #4ade80;
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+            z-index: 20;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .death-counter-small {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(10, 15, 26, 0.95);
+            border: 1px solid #dc2626;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: #f87171;
+            box-shadow: 0 0 12px rgba(220, 38, 38, 0.4);
+            z-index: 20;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .timer-bar-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+            border: 1px solid rgba(220, 38, 38, 0.3);
+        }
+
+        .timer-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ef4444, #b91c1c);
+            transition: width 1s linear;
+        }
+
+        .game-card {
+            background: rgba(10, 14, 23, 0.92);
+            backdrop-filter: blur(16px);
+            border: 2px solid #991b1b;
+            box-shadow: 0 0 40px rgba(153, 27, 27, 0.6), inset 0 0 20px rgba(185, 28, 28, 0.3);
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 800px;
+            border-radius: 12px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+            margin-top: 50px;
+        }
+
+        .game-card.success-glow {
+            border-color: #22c55e;
+            box-shadow: 0 0 50px rgba(34, 197, 94, 0.7), inset 0 0 20px rgba(22, 163, 74, 0.4);
+        }
+
+        .part-badge {
+            background: linear-gradient(135deg, #7f1d1d, #450a0a);
+            color: #fca5a5;
+            padding: 0.3rem 1rem;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            margin-bottom: 0.6rem;
+            font-weight: bold;
+            border: 1px solid #ef4444;
+            letter-spacing: 1px;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+        }
+
+        .game-title {
+            color: #f87171;
+            font-size: 1.6rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid rgba(239, 68, 68, 0.3);
+            padding-bottom: 0.6rem;
+            width: 100%;
+            text-shadow: 0 0 12px rgba(239, 68, 68, 0.7);
+        }
+
+        .story-text {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-bottom: 1.2rem;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            width: 100%;
+            color: #cbd5e1;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            width: 100%;
+        }
+
+        .btn-option {
+            background: linear-gradient(135deg, #1e1b2e, #0f172a);
+            color: #e2e8f0;
+            border: 1px solid #7f1d1d;
+            border-right: 4px solid #ef4444;
+            padding: 0.9rem 1rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            width: 100%;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+            text-align: center;
+        }
+
+        .btn-option:hover {
+            background: linear-gradient(135deg, #991b1b, #450a0a);
+            border-color: #f87171;
+            border-right: 4px solid #fca5a5;
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(220, 38, 38, 0.7);
+            color: #ffffff;
+        }
+
+        .btn-start-round {
+            background: linear-gradient(135deg, #b91c1c, #450a0a);
+            color: white;
+            border: 2px solid #ef4444;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 35px rgba(220, 38, 38, 0.8);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 1rem auto;
+        }
+
+        .btn-start-round:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 50px rgba(239, 68, 68, 1);
+            background: linear-gradient(135deg, #dc2626, #7f1d1d);
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #991b1b, #7f1d1d);
+            color: white;
+            border: 1px solid #ef4444;
+            padding: 0.8rem 1.5rem;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 1rem;
+            box-shadow: 0 0 15px rgba(185, 28, 28, 0.6);
+            width: 100%;
+        }
+
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.8);
+        }
+
+        .hearts-container {
+            font-size: 1.2rem;
+            margin-top: 1.2rem;
+            border: 1px solid #7f1d1d;
+            padding: 0.3rem 1rem;
+            border-radius: 6px;
+            background: rgba(5, 8, 15, 0.95);
+            letter-spacing: 4px;
+            box-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
+        }
+
+        /* تحسين المقاسات للشاشات الأكبر (الكمبيوتر واللوحيات) */
+        @media (min-width: 768px) {
+            .game-card {
+                padding: 2.5rem;
+            }
+            .game-title {
+                font-size: 2.2rem;
+            }
+            .story-text {
+                font-size: 1.2rem;
+                min-height: 90px;
+            }
+            .options-container {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 1.2rem;
+            }
+            .btn-option {
+                flex: 1 1 40%;
+                min-width: 240px;
+                width: auto;
+            }
+            .restart-btn {
+                width: auto;
+                padding: 0.9rem 2rem;
+            }
+            .audio-control-panel {
+                top: 20px;
+                padding: 0.5rem 1rem;
+                font-size: 0.9rem;
+            }
+            .audio-control-panel input[type="range"] {
+                width: 100px;
+            }
+            .level-stats-panel {
+                top: 20px;
+                right: 20px;
+                padding: 0.6rem 1.2rem;
+                font-size: 0.95rem;
+            }
+            .death-counter-small {
+                top: 20px;
+                left: 20px;
+                padding: 0.6rem 1.2rem;
+                font-size: 0.95rem;
+            }
+            .hearts-container {
+                font-size: 1.5rem;
+                letter-spacing: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="rain-overlay" id="rainOverlay"></div>
+    <div class="damage-overlay" id="damageOverlay"></div>
+    <div class="success-overlay" id="successOverlay"></div>
+
+    <div class="death-counter-small" id="smallDeathCounter">عدد الموت: 0</div>
+    
+    <!-- لوحة التحكم في الصوت -->
+    <div class="audio-control-panel">
+        <span onclick="adjustVolume(-0.1)" title="خفض الصوت">🔉</span>
+        <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.5" oninput="setVolume(this.value)">
+        <span onclick="adjustVolume(0.1)" title="رفع الصوت">🔊</span>
+    </div>
+
+    <div class="level-stats-panel" id="levelStatsPanel">المستوى 1 - السؤال 1</div>
+
+    <div class="game-card" id="gameCard">
+        <div class="part-badge" id="partBadge">المقدمة</div>
+        <h1 class="game-title" id="gameTitle">المحاربة من أجل العيش</h1>
+        
+        <div class="timer-bar-container" id="timerContainer" style="display: none;">
+            <div class="timer-bar" id="timerBar"></div>
+        </div>
+
+        <div class="story-text" id="storyText"></div>
+        <div class="options-container" id="optionsContainer"></div>
+        <div class="hearts-container" id="heartsDisplay">الفرص: ❤️ ❤️ ❤️ ❤️ ❤️</div>
+    </div>
+
+    <script>
+        const sound1 = new Audio('https://github.com/LORINZO06/sot/raw/refs/heads/main/simplesound-horror-piano-443326.mp3');
+        const sound2 = new Audio('https://github.com/LORINZO06/sot-/raw/refs/heads/main/277466__craftcrestcom__the-sound-of-a-forest-after-rain-drops-falling-on-ferns-rear.wav');
+
+        sound1.loop = true;
+        sound2.loop = true;
+
+        sound1.volume = 0.5;
+        sound2.volume = 0.5;
+
+        function playBackgroundSounds() {
+            sound1.play().catch(e => console.log("Waiting for interaction to play sound 1"));
+            sound2.play().catch(e => console.log("Waiting for interaction to play sound 2"));
+        }
+
+        document.addEventListener('click', () => {
+            playBackgroundSounds();
+        }, { once: true });
+
+        function setVolume(val) {
+            sound1.volume = val;
+            sound2.volume = val;
+            document.getElementById('volumeSlider').value = val;
+        }
+
+        function adjustVolume(amount) {
+            let slider = document.getElementById('volumeSlider');
+            let newVol = parseFloat(slider.value) + amount;
+            if (newVol > 1) newVol = 1;
+            if (newVol < 0) newVol = 0;
+            setVolume(newVol);
+        }
+
+        const rainContainer = document.getElementById('rainOverlay');
+        for (let i = 0; i < 40; i++) {
+            const drop = document.createElement('div');
+            drop.className = 'raindrop';
+            drop.style.left = Math.random() * 100 + 'vw';
+            drop.style.top = (Math.random() * -50) + 'px';
+            drop.style.animationDuration = (0.5 + Math.random() * 0.8) + 's';
+            drop.style.animationDelay = (Math.random() * 5) + 's';
+            rainContainer.appendChild(drop);
+        }
+
+        let lives = 5;
+        let totalDeaths = 0;
+        let currentLevel = 1;
+        let currentQuestion = 1;
+        let countdownInterval = null;
+        let typingTimeout;
+
+        const levelsData = {
+            1: {
+                title: "المستوى الأول: المستشفى المهجور",
+                questions: {
+                    1: { text: "السؤال 1: استيقظت داخل غرفة غريبة في مستشفى مهجور ورائحة الخطر تملأ المكان. ماذا ستفعل؟", options: [{ text: "الاندفاع نحو الباب فوراً", correct: false }, { text: "البحث عن سلاح في الخزانة", correct: true }] },
+                    2: { text: "السؤال 2: عثرت على مشرط طبي حاد داخل الخزانة. كيف ستتصرف الآن؟", options: [{ text: "الخروج إلى الممر بحذر", correct: true }, { text: "الصراخ وطلب المساعدة", correct: false }] },
+                    3: { text: "السؤال 3: خرجت إلى الممر المظلم وسمعت أصواتاً مرعبة تقترب منك.", options: [{ text: "الركض نحو سلم الطوارئ", correct: false }, { text: "دخول غرفة العناية المركزة", correct: true }] },
+                    4: { text: "السؤال 4: دخلت الغرفة وفوجئت بممرضتين متحولتين توشكان على الهجوم!", options: [{ text: "قتالهما بالمشرط الطبي", correct: true }, { text: "الهروب وإغلاق الباب خلفك", correct: false }] },
+                    5: { text: "السؤال 5: تمكنت من القضاء عليهما بالمشرط، لكنك تشعر بإرهاق شديد.", options: [{ text: "البحث في الغرفة عن علاج", correct: true }, { text: "مواصلة الطريق رغم التعب", correct: false }] },
+                    6: { text: "السؤال 6: عثرت على حقيبة إسعافات أولية واستعدت عافيتك وقوتك.", options: [{ text: "العودة للاختباء في الغرفة", correct: false }, { text: "الخروج لاستكشاف باقي الممر", correct: true }] },
+                    7: { text: "السؤال 7: سمعت صوت بكاء خافت لطفلة ينبعث من نهاية الممر.", options: [{ text: "الاقتراب لاستكشاف مصدر الصوت", correct: true }, { text: "تجاهل الصوت والتوجه للخروج", correct: false }] },
+                    8: { text: "السؤال 8: عثرت على طفلة صغيرة محتجزة داخل غرفة مغلقة.", options: [{ text: "تركها والهروب للنجاة بنفسك", correct: false }, { text: "محاولة فتح الباب لإنقاذها", correct: true }] },
+                    9: { text: "السؤال 9: الباب مقفل بإحكام وتحتاج إلى أداة لكسر القفل.", options: [{ text: "البحث في الأرجاء عن أداة صلبة", correct: true }, { text: "ركل الباب بقوة لتدميره", correct: false }] },
+                    10: { text: "السؤال 10: عثرت على قضيب حديدي وكسرت القفل وخرجتما معاً بسلام خارج المستشفى!", options: [{ text: "إتمام المستوى والانتقال للمستوى الثاني", correct: true, nextLevel: true }] }
+                }
+            },
+            2: {
+                title: "المستوى الثاني: البحث عن الأمان",
+                questions: {
+                    1: { text: "السؤال 1: خرجتما إلى الشارع المظلم. يجب العثور على مكان آمن قبل حلول الليل.", options: [{ text: "السير عشوائياً في الشارع الرئيسي", correct: false }, { text: "اتّباع خريطة قديمة عثرتما عليها", correct: true }] },
+                    2: { text: "السؤال 2: توضح الخريطة وجود ملجأ محصن تحت الأرض بالقرب من محطة القطار.", options: [{ text: "التحرك بهدوء عبر الأزقة الجانبية", correct: true }, { text: "الركض بأقصى سرعة وسط الطريق", correct: false }] },
+                    3: { text: "السؤال 3: سمعتما عواء كلاب ضالة متوحشة تقترب نحوكما بسرعة.", options: [{ text: "رميها بالحجارة لإبعادها", correct: false }, { text: "الدخول لمتجر مهجور للاختباء", correct: true }] },
+                    4: { text: "السؤال 4: داخل المتجر المهجور، عثرتما على كشاف ضوئي وبعض المؤونة.", options: [{ text: "أخذ الكشاف ومواصلة الطريق بحذر", correct: true }, { text: "تشغيل أضواء المتجر القوية", correct: false }] },
+                    5: { text: "السؤال 5: وصلتما لمحطة القطار، لكن مدخل الملجأ مغلق بقفل صدئ.", options: [{ text: "استخدام القضيب الحديدي لكسر القفل", correct: true }, { text: "البحث عن المفتاح في مكتب المحطة", correct: false }] },
+                    6: { text: "السؤال 6: نزلتما إلى الملجأ السفلي وكان المكان هادئاً للغاية ومظلم.", options: [{ text: "استكشاف الغرف السفلية أولاً", correct: false }, { text: "تأمين الباب الرئيسي من الداخل فوراً", correct: true }] },
+                    7: { text: "السؤال 7: بعد تأمين الباب، سمعتما حركة غريبة داخل الغرفة المجاورة.", options: [{ text: "المناداة بصوت منخفض لاستكشاف الموجودين", correct: true }, { text: "اقتحام الغرفة بالسلاح مباشرة", correct: false }] },
+                    8: { text: "السؤال 8: ظهرت مجموعة من الناجين المحتمين بالملجأ واستقبلوكما بتوجس.", options: [{ text: "تهديدهم للحصول على مكانهم", correct: false }, { text: "التعريف بنفسيكما وطلب الانضمام إليهم", correct: true }] },
+                    9: { text: "السؤال 9: رحب الناجون بكما وقدموا الطعام والماء والإسعافات للطفلة.", options: [{ text: "الدخول للغرفة المحصنة والاستقرار", correct: true }, { text: "الخروج لتفقد الشارع مرة أخرى", correct: false }] },
+                    10: { text: "السؤال 10: استقررتما في الملجأ الآمن بنجاح ووصلتما لنهاية المستوى الثاني!", options: [{ text: "إتمام المستوى والانتقال للمستوى الثالث", correct: true, nextLevel: true }] }
+                }
+            },
+            3: {
+                title: "المستوى الثالث: نداء الأمل",
+                questions: {
+                    1: { text: "السؤال 1: أوشكت المؤونة في الملجأ على النفاد. القرار الوحيد هو التوجه لمحطة الراديو.", options: [{ text: "الخروج عبر المخرج السري للملجأ", correct: true }, { text: "الخروج من الباب الرئيسي المباشر", correct: false }] },
+                    2: { text: "السؤال 2: وصلتم إلى مشارف برج الراديو، لكن المنطقة مليئة بالكائنات المتحولة.", options: [{ text: "إحداث ضوضاء بعيدة لتشتيت الانتباه", correct: false }, { text: "التسلل بين المباني المهجورة بحذر", correct: true }] },
+                    3: { text: "السؤال 3: فوجئتم بانهيار طريق المبنى المهجور الذي تعبرون منه!", options: [{ text: "استخدام حبل متين للقفز للطرف الآخر", correct: true }, { text: "القفز المباشر عبر الفجوة", correct: false }] },
+                    4: { text: "السؤال 4: وصلتم لساحة مبنى محطة الراديو، والبوابة الرئيسية مغلقة بسلسلة ضخمة.", options: [{ text: "تسلق السور الجانبي المرتفع", correct: false }, { text: "استخدام أداة صلبة لقطع السلسلة", correct: true }] },
+                    5: { text: "السؤال 5: دخلتم المبنى، والمكان مظلم تماماً وتوجد عدة طوابق.", options: [{ text: "الصعود عبر السلم حتى غرفة البث بالطابق العلوي", correct: true }, { text: "استخدام المصعد الكهربائي القديم", correct: false }] },
+                    6: { text: "السؤال 6: وصلتم لغرفة البث ولكن الأجهزة مطفأة وتحتاج إلى مصدر طاقة.", options: [{ text: "البحث عن المولد الكهربائي في القبو", correct: true }, { text: "محاولة تشغيل الأجهزة يدوياً", correct: false }] },
+                    7: { text: "السؤال 7: عثرتم على المولد في القبو ولكنه يتطلب وقوداً ليعمل.", options: [{ text: "تشغيل المولد بزيت طعام قديم", correct: false }, { text: "سحب الوقود من شاحنة متوقفة بالخارج", correct: true }] },
+                    8: { text: "السؤال 8: نجحتم في تشغيل المولد وعادت الطاقة إلى غرفة البث!", options: [{ text: "ضبط تردد الراديو وإرسال نداء استغاثة عبر الميكروفون", correct: true }, { text: "انتظار استقبال بث من الآخرين أولاً", correct: false }] },
+                    9: { text: "السؤال 9: سمعتم صوتاً واضحاً يجيب عبر الراديو: 'نحن مروحية إنقاذ، سنلتقي بكم عند البرج!'", options: [{ text: "الخروج فوراً وتجاهل التعليمات", correct: false }, { text: "تأكيد التوجه نحو البرج وإعداد المعدات", correct: true }] },
+                    10: { text: "السؤال 10: نجح التواصل مع فريق الإنقاذ وحصلتم على موقع اللقاء!", options: [{ text: "إتمام المستوى والانتقال للمستوى الرابع", correct: true, nextLevel: true }] }
+                }
+            },
+            4: {
+                title: "المستوى الرابع: رحلة الهروب",
+                questions: {
+                    1: { text: "السؤال 1: بدأتم الرحلة نحو البرج السكني الكبير، والشارع مليء بالعوائق والكائنات.", options: [{ text: "سلوك الشارع المباشر المكشوف", correct: false }, { text: "العبور عبر الأنفاق المائية تحت الأرض", correct: true }] },
+                    2: { text: "السؤال 2: في النفق السفلي، كانت المياه مرتفعة والأصوات تتصاعد من الظلام.", options: [{ text: "إضاءة الشعلة لرؤية كل شيء", correct: false }, { text: "التحرك بصمت واستخدام الكشاف عند الضرورة", correct: true }] },
+                    3: { text: "السؤال 3: وصلتم إلى مخرج النفق المقابل للشارع المؤدي للبرج السكني.", options: [{ text: "الاندفاع مباشرة نحو مدخل العمارة", correct: false }, { text: "تأمل الشارع ومراقبة تحركات الوحوش قبل العبور", correct: true }] },
+                    4: { text: "السؤال 4: انقضت مجموعة كائنات فجأة أثناء قطع الشارع النهائي!", options: [{ text: "استخدام قنبلة صوتية لإبعادهم والركض", correct: true }, { text: "الوقوف ومواجهتهم بالمشرط", correct: false }] },
+                    5: { text: "السؤال 5: تشتتت الكائنات بالصوت ووصلتم أمام بوابة البرج السكني الضخم.", options: [{ text: "البحث عن سلم الحريق الخارجي", correct: false }, { text: "الدخول عبر البوابة الرئيسية وإغلاقها فوراً", correct: true }] },
+                    6: { text: "السؤال 6: أغلقتم البوابة الكبيرة بنجاح لكن الكائنات بدأت تطرق البوابة بقوة.", options: [{ text: "تدعيم البوابة بألواح خشبية وأثاث قديم", correct: true }, { text: "الهروب فوراً دون تأمين الباب", correct: false }] },
+                    7: { text: "السؤال 7: صمدت البوابة المدعمة، وأصبحتم الآن داخل بهو البرج السكني الكبير.", options: [{ text: "البحث عن الخريطة الداخلية للبرج", correct: true }, { text: "الصعود العشوائي للطوابق", correct: false }] },
+                    8: { text: "السؤال 8: وجدتم خريطة المبنى وتأكدتم أن الوصول للسطح يتطلب عبور 20 طابقاً.", options: [{ text: "استخدام سلم الخدمة الخلفي الهادئ", correct: true }, { text: "استخدام السلم الرئيسي المفتوح", correct: false }] },
+                    9: { text: "السؤال 9: بدأتم صعود السلم الخلفي حتى وصلتم لمنتصف البرج بسلام.", options: [{ text: "أخذ قسط من الراحة وتفقد المؤونة", correct: true }, { text: "مواصلة الصعود السريع رغم الإجهاد", correct: false }] },
+                    10: { text: "السؤال 10: وصلتم بأمان إلى باب الطوابق العليا ونهاية المستوى الرابع!", options: [{ text: "إتمام المستوى والانتقال للمستوى الخامس", correct: true, nextLevel: true }] }
+                }
+            },
+            5: {
+                title: "المستوى الخامس: طريق النجاة",
+                questions: {
+                    1: { text: "السؤال 1: اقتحمت أعداد كبيرة من الزومبي الطوابق السفلى وتصاعدت أصواتهم نحوكم!", options: [{ text: "الركض السريع نحو الطوابق الأخيرة", correct: true }, { text: "النزول لمواجهتهم", correct: false }] },
+                    2: { text: "السؤال 2: اعترضكم زومبي ضخم في ممر الطابق الثامن عشر!", options: [{ text: "القتال المباشر أمامه", correct: false }, { text: "تجاوزه بسرعة والمناورة بين الغرف", correct: true }] },
+                    3: { text: "السؤال 3: وصلتم للباب المؤدي لسطح البرج ولكنه مغلق بسلسلة وقفل صلب!", options: [{ text: "استخدام القضيب الحديدي لكسر القفل", correct: true }, { text: "محاولة ركل الباب الحديدي", correct: false }] },
+                    4: { text: "السؤال 4: انكسر القفل وفتحت الباب، لكن قطيع الزومبي اقترب جداً من السلم!", options: [{ text: "الخروج للسطح وإغلاق الباب الحديدي وتثبيته", correct: true }, { text: "ترك الباب مفتوحاً وانتظار المروحية", correct: false }] },
+                    5: { text: "السؤال 5: أصبحتم على سطح البرج السكني، والرياح قوية جداً والسماء مظلمة.", options: [{ text: "إطلاق شعلة ضوئية تحذيرية لإرشاد المروحية", correct: true }, { text: "الصراخ والانتظار في الظلام", correct: false }] },
+                    6: { text: "السؤال 6: ظهرت المروحية في الأفق لكن الزومبي بدأوا يكسرون الباب الحديدي للسطح!", options: [{ text: "الاستسلام والتراجع للوراء", correct: false }, { text: "تجهيز حبال الإنقاذ والاستعداد للقفز", correct: true }] },
+                    7: { text: "السؤال 7: تحطم الباب الحديدي وتدفق الزومبي نحو السطح بأعداد هائلة!", options: [{ text: "الركض نحو حافة مهبط المروحية", correct: true }, { text: "الاختباء خلف المولدات على السطح", correct: false }] },
+                    8: { text: "السؤال 8: ألقى فريق الإنقاذ السلم الحبلي من المروحية وسط هجوم الزومبي!", options: [{ text: "التمسك بالسلم وصعود الطفلة أولاً ثم صعودك", correct: true }, { text: "الصعود بمفردك وترك الطفلة", correct: false }] },
+                    9: { text: "السؤال 9: تمكنتم من التمسك بالسلم في اللحظة الأخيرة بينما تحاول الكائنات الإمساك بكم!", options: [{ text: "قطع الحبل المتبقي والارتفاع سريعاً", correct: true }, { text: "الانتظار على السلم", correct: false }] },
+                    10: { text: "السؤال 10: ارتفعت المروحية في السماء بعيداً عن البرج والزومبي! لقد نجحتم في النجاة الكبرى!", options: [{ text: "إنهاء اللعبة والاحتفال بالنجاة", correct: true, gameFinished: true }] }
+                }
+            }
+        };
+
+        function triggerDeathEffects() {
+            const gameCard = document.getElementById('gameCard');
+            const damageOverlay = document.getElementById('damageOverlay');
+
+            gameCard.classList.remove('shake');
+            void gameCard.offsetWidth;
+            gameCard.classList.add('shake');
+
+            damageOverlay.classList.remove('active');
+            void damageOverlay.offsetWidth;
+            damageOverlay.classList.add('active');
+        }
+
+        function triggerSuccessEffects() {
+            const gameCard = document.getElementById('gameCard');
+            const successOverlay = document.getElementById('successOverlay');
+
+            gameCard.classList.remove('success-glow');
+            void gameCard.offsetWidth;
+            gameCard.classList.add('success-glow');
+
+            successOverlay.classList.remove('active');
+            void successOverlay.offsetWidth;
+            successOverlay.classList.add('active');
+
+            setTimeout(() => {
+                gameCard.classList.remove('success-glow');
+            }, 600);
+        }
+
+        function startTimer() {
+            clearInterval(countdownInterval);
+            const timerContainer = document.getElementById('timerContainer');
+            const timerBar = document.getElementById('timerBar');
+
+            timerContainer.style.display = 'block';
+            timerBar.style.width = '100%';
+
+            let currentWidth = 100;
+            let stepTime = 100;
+            let decrement = 100 / (10 * (1000 / stepTime));
+
+            countdownInterval = setInterval(() => {
+                currentWidth -= decrement;
+                if (currentWidth <= 0) {
+                    currentWidth = 0;
+                    clearInterval(countdownInterval);
+                    handleWrongAnswer("انتهى الوقت المخصص (10 ثوانٍ)! لقد ترددت طويلاً!");
+                }
+                timerBar.style.width = currentWidth + '%';
+            }, stepTime);
+        }
+
+        function stopTimer() {
+            clearInterval(countdownInterval);
+            document.getElementById('timerContainer').style.display = 'none';
+        }
+
+        function typeWriter(element, text, speed) {
+            let i = 0;
+            element.innerHTML = "";
+            if (!text) return;
+            
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    typingTimeout = setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+
+        function updateUIStats() {
+            let heartsStr = "";
+            for (let i = 0; i < lives; i++) heartsStr += "❤️ ";
+            for (let i = lives; i < 5; i++) heartsStr += "🖤 ";
+            
+            document.getElementById('heartsDisplay').innerText = "الفرص: " + heartsStr;
+            document.getElementById('smallDeathCounter').innerText = "عدد الموت: " + totalDeaths;
+            document.getElementById('levelStatsPanel').innerText = `المستوى ${currentLevel} - السؤال ${currentQuestion}`;
+        }
+
+        function renderStartScreen() {
+            clearTimeout(typingTimeout);
+            stopTimer();
+            document.getElementById('partBadge').innerText = "المقدمة";
+            document.getElementById('gameTitle').innerText = "المحاربة من أجل العيش";
+            
+            const storyTextDiv = document.getElementById('storyText');
+            typeWriter(storyTextDiv, "مرحباً بك في اللعبة. تتكون اللعبة من 5 مستويات، وفي كل مستوى توجد 10 أسئلة متتالية. هل أنت مستعد للبدء؟", 25);
+
+            const optionsDiv = document.getElementById('optionsContainer');
+            optionsDiv.innerHTML = '';
+
+            const startBtn = document.createElement('button');
+            startBtn.className = 'btn-start-round';
+            startBtn.innerText = "ابدأ";
+            startBtn.onclick = () => {
+                currentLevel = 1;
+                currentQuestion = 1;
+                lives = 5;
+                updateUIStats();
+                renderQuestion();
+            };
+            optionsDiv.appendChild(startBtn);
+        }
+
+        function handleWrongAnswer(reasonText) {
+            stopTimer();
+            lives--;
+            totalDeaths++;
+            updateUIStats();
+            triggerDeathEffects();
+
+            const storyTextDiv = document.getElementById('storyText');
+            const optionsDiv = document.getElementById('optionsContainer');
+
+            if (lives > 0) {
+                typeWriter(storyTextDiv, reasonText + " (خسرت قلباً، أعد المحاولة في نفس السؤال).", 25);
+                optionsDiv.innerHTML = '';
+
+                const retryBtn = document.createElement('button');
+                retryBtn.className = 'restart-btn';
+                retryBtn.innerText = 'إعادة السؤال الحالي';
+                retryBtn.onclick = () => renderQuestion();
+                optionsDiv.appendChild(retryBtn);
+            } else {
+                typeWriter(storyTextDiv, reasonText + " ونَفِدت جميع قلوبك! ستعود إلى بداية اللعبة.", 25);
+                optionsDiv.innerHTML = '';
+
+                const gameOverBtn = document.createElement('button');
+                gameOverBtn.className = 'restart-btn';
+                gameOverBtn.innerText = 'البدء من جديد';
+                gameOverBtn.onclick = () => renderStartScreen();
+                optionsDiv.appendChild(gameOverBtn);
+            }
+        }
+
+        function renderQuestion() {
+            clearTimeout(typingTimeout);
+            stopTimer();
+            updateUIStats();
+
+            const levelData = levelsData[currentLevel];
+            const qData = levelData.questions[currentQuestion];
+
+            document.getElementById('partBadge').innerText = levelData.title;
+            document.getElementById('gameTitle').innerText = `المستوى ${currentLevel} - السؤال ${currentQuestion}/10`;
+
+            const storyTextDiv = document.getElementById('storyText');
+            typeWriter(storyTextDiv, qData.text, 25);
+
+            const optionsDiv = document.getElementById('optionsContainer');
+            optionsDiv.innerHTML = '';
+
+            startTimer();
+
+            qData.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option';
+                btn.innerText = opt.text;
+                btn.onclick = () => {
+                    stopTimer();
+                    if (!opt.correct) {
+                        handleWrongAnswer("إجابة خاطئة تسببت في موتك!");
+                    } else {
+                        triggerSuccessEffects();
+                        if (opt.gameFinished) {
+                            renderWinScreen();
+                        } else if (opt.nextLevel) {
+                            currentLevel++;
+                            currentQuestion = 1;
+                            lives = 5;
+                            renderQuestion();
+                        } else {
+                            currentQuestion++;
+                            renderQuestion();
+                        }
+                    }
+                };
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function renderWinScreen() {
+            clearTimeout(typingTimeout);
+            stopTimer();
+            document.getElementById('partBadge').innerText = "النهاية الكبرى";
+            document.getElementById('gameTitle').innerText = "شكراً لكم على اللعب!";
+            
+            const storyTextDiv = document.getElementById('storyText');
+            typeWriter(storyTextDiv, `شكراً جزيلاً لكل من لعب هذه المغامرة وخاض غمار التحدي حتى النهاية! لقد أتممت جميع المستويات بنجاح، وكان إجمالي عدد مرات الموت في رحلتك: ${totalDeaths}.\n\nتصميم اللعبة: LORINZO`, 25);
+
+            const optionsDiv = document.getElementById('optionsContainer');
+            optionsDiv.innerHTML = '';
+
+            const restartBtn = document.createElement('button');
+            restartBtn.className = 'restart-btn';
+            restartBtn.innerText = 'إعادة اللعب من البداية';
+            restartBtn.onclick = () => renderStartScreen();
+            optionsDiv.appendChild(restartBtn);
+        }
+
+        renderStartScreen();
+    </script>
+</body>
+</html>
